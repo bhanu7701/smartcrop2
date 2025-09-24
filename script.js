@@ -214,26 +214,56 @@ function renderBasicWeatherUI(model) {
     grid.classList.add('hidden');
     grid.innerHTML = '';
 
-    const tiles = [];
-    if (model.temperatureC != null) tiles.push({ icon: '☀️', label: 'Temperature', value: `${model.temperatureC} °C` });
-    if (model.humidityPct != null) tiles.push({ icon: '💧', label: 'Humidity', value: `${model.humidityPct}%` });
-    if (model.windKmh != null) tiles.push({ icon: '💨', label: 'Wind Speed', value: `${model.windKmh} km/h` });
-    if (model.rainChancePct != null) tiles.push({ icon: '🌧️', label: 'Rain chances', value: `${model.rainChancePct}%` });
+    // Strict 4 tiles in the requested order: temp, humidity, rain, wind
+    const tiles = [
+        { icon: '☀️', label: 'Temperature', value: model.temperatureC != null ? `${model.temperatureC} °C` : '—' },
+        { icon: '💧', label: 'Humidity', value: model.humidityPct != null ? `${model.humidityPct}%` : '—' },
+        { icon: '🌧️', label: 'Rain chances', value: model.rainChancePct != null ? `${model.rainChancePct}%` : '—' },
+        { icon: '💨', label: 'Wind Speed', value: model.windKmh != null ? `${model.windKmh} km/h` : '—' }
+    ];
 
     const sourceNoteHtml = model.sourceNote ? '<div style="color:#666;font-size:0.9rem;margin-top:2px;">' + model.sourceNote + '</div>' : '';
-    const header = `
-        <div style="font-size:1.1rem;color:#2d5a2d;margin-bottom:4px;">${model.cityName ? '📍 ' + model.cityName : ''}</div>
-        <div style="font-size:1.2rem;margin-top:4px;">${model.conditionText || ''}</div>
-        ${sourceNoteHtml}
-    `;
-    weatherContainer.innerHTML = header;
-    tiles.forEach(t => {
-        const el = document.createElement('div');
-        el.className = 'metric-tile';
-        el.innerHTML = `<div style="font-size:1.6rem;">${t.icon}</div><div class="metric-value">${t.value}</div><div class="metric-label">${t.label}</div>`;
-        grid.appendChild(el);
-    });
+    if (window.setWeatherHeader) {
+        window.setWeatherHeader(model.conditionText || '', sourceNoteHtml);
+    } else {
+        const header = `
+            <div style="font-size:1.2rem;margin-top:4px;">${model.conditionText || ''}</div>
+            ${sourceNoteHtml}
+        `;
+        weatherContainer.innerHTML = header;
+    }
+    if (window.renderWeatherTiles) {
+        window.renderWeatherTiles(tiles, model.cityName || '');
+    } else {
+        tiles.forEach((t, i) => {
+            const el = document.createElement('div');
+            const variant = i===0 ? 'variant-temp' : i===1 ? 'variant-humidity' : i===2 ? 'variant-wind' : 'variant-rain';
+            el.className = `metric-tile ${variant}`;
+            el.innerHTML = `<span class="metric-icon-circle"><span class="metric-icon" style="--d:${i}">${t.icon}</span></span><div class="metric-value">${t.value}</div><div class="metric-label">${t.label}</div>`;
+            grid.appendChild(el);
+        });
+        if (window.anime) {
+            anime({ targets: '#weatherGrid .metric-tile', translateY: [16, 0], opacity: [0, 1], scale: [0.96, 1], duration: 650, easing: 'cubicBezier(.2,.8,.2,1)', delay: anime.stagger(80) });
+            anime({ targets: '#weatherGrid .metric-icon', rotate: [ -12, 0 ], duration: 700, easing: 'spring(1, 70, 10, 0)', delay: anime.stagger(120) });
+        }
+        // place name under metrics
+        const place = document.createElement('div');
+        place.className = 'weather-place';
+        place.textContent = model.cityName ? `📍 ${model.cityName}` : '';
+        weatherContainer.appendChild(place);
+    }
+    // pulse glow on first paint
+    const weatherCard = document.querySelector('.info-card.weather-info');
+    if (weatherCard) {
+        weatherCard.classList.add('weather-detected');
+        setTimeout(()=>weatherCard.classList.remove('weather-detected'), 1500);
+    }
     grid.classList.remove('hidden');
+    // place name under metrics
+    const place = document.createElement('div');
+    place.className = 'weather-place';
+    place.textContent = model.cityName ? `📍 ${model.cityName}` : '';
+    weatherContainer.appendChild(place);
 }
 
 // NOTE: declared once above; remove duplicate declarations below
@@ -321,22 +351,32 @@ async function fetchWeatherData(location) {
         const tiles = [
             { icon: '☀️', label: 'Temperature', value: `${temp} °C` },
             { icon: '💧', label: 'Humidity', value: humidity != null ? `${humidity}%` : 'N/A' },
-            { icon: '💨', label: 'Wind Speed', value: wind },
             { icon: '🌧️', label: 'Rain chances', value: `${daily.precipitation_probability_max ? (daily.precipitation_probability_max[0] ?? 0) : 0}%` },
+            { icon: '💨', label: 'Wind Speed', value: wind }
         ];
         const header = `
-            <div style="font-size:1.1rem;color:#2d5a2d;margin-bottom:4px;">${cityName ? '📍 ' + cityName : ''}</div>
             <div style="font-size:1.2rem;margin-top:4px;">${conditionText}</div>
             <div style="color:#666;font-size:0.9rem;margin-top:2px;">${locationSource === 'gps' ? 'Using precise GPS' : 'Using approximate IP location'}</div>
         `;
         weatherContainer.innerHTML = header;
-        tiles.forEach(t => {
+        tiles.forEach((t,i) => {
             const el = document.createElement('div');
-            el.className = 'metric-tile';
-            el.innerHTML = `<div style=\"font-size:1.6rem;\">${t.icon}</div><div class=\"metric-value\">${t.value}</div><div class=\"metric-label\">${t.label}</div>`;
+            const variant = i===0 ? 'variant-temp' : i===1 ? 'variant-humidity' : i===2 ? 'variant-wind' : 'variant-rain';
+            el.className = `metric-tile anim ${variant}`;
+            el.style.setProperty('--d', i);
+            el.innerHTML = `<span class=\"metric-icon-circle\"><span class=\"metric-icon\" style=\"--d:${i}\">${t.icon}</span></span><div class=\"metric-value\">${t.value}</div><div class=\"metric-label\">${t.label}</div>`;
             grid.appendChild(el);
         });
         grid.classList.remove('hidden');
+        const place = document.createElement('div');
+        place.className = 'weather-place';
+        place.textContent = cityName ? `📍 ${cityName}` : '';
+        weatherContainer.appendChild(place);
+        const weatherCard = document.querySelector('.info-card.weather-info');
+        if (weatherCard) {
+            weatherCard.classList.add('weather-detected');
+            setTimeout(()=>weatherCard.classList.remove('weather-detected'), 1500);
+        }
         const alerts = [];
         if (todayPrecip >= 70) alerts.push('⚠️ High chance of rain today. Protect stored grain and plan irrigation.');
         if (temp >= 40) alerts.push('🔥 Heat stress risk. Schedule irrigation early morning/evening.');
@@ -346,7 +386,7 @@ async function fetchWeatherData(location) {
         if (alerts.length) {
             const heur = document.createElement('div');
             heur.className = 'heuristic-alerts';
-            heur.innerHTML = `<div style=\"border-left:4px solid #2e7d32;background:#e8f5e9;padding:8px 12px;border-radius:6px;margin:6px 0;\">${alerts.join('<br>')}</div>`;
+            heur.innerHTML = alerts.map(a => `<span class=\"alert-chip\">⚠️ ${a.replace('⚠️ ','')} </span>`).join('');
             alertsCard.appendChild(heur);
         }
     } catch (err) {
@@ -418,14 +458,11 @@ async function fetchCropRecommendations() {
             <strong>📅 Season:</strong> ${season}
             ${snap.cityName ? `<div><strong>📍 Area:</strong> ${snap.cityName}</div>` : ''}
         </div>
-        <div style="margin-bottom: 1rem;">
-            <strong>🌾 Recommended Crops for Your Area:</strong>
-            ${recs.map(crop => `
-                <div style=\"margin: 0.5rem 0; padding: 0.5rem; background: rgba(76, 175, 80, 0.1); border-radius: 5px;\">
-                    <strong>${crop.name}</strong><br>
-            `).join('')}
-        </div>
+        <div style="margin-bottom: 0.5rem;"><strong>🌾 Recommended Crops:</strong></div>
         <div>
+            ${recs.map((crop,i) => `<span class=\"rec-chip\" style=\"--d:${i}\"><strong>${crop.name}</strong></span>`).join('')}
+        </div>
+        <div style="margin-top: 1rem;">
             <strong>🧪 Recommended Fertilizers:</strong>
             <ul style="margin-top: 0.5rem;">
                 ${fertilizers.map(f => `<li>${f}</li>`).join('')}
@@ -465,7 +502,14 @@ function redirectToFarmerDashboard() {
     const helperSection = document.querySelector('.helper-section');
     helperSection.querySelector('.section-title').textContent = 'Farmer Dashboard';
     const infoGrid = helperSection.querySelector('.info-grid');
+    // Remove existing duplicates if present
+    const oldContacts = infoGrid.querySelector('#helper-contacts-card');
+    const oldRental = infoGrid.querySelector('#rental-equipment-card');
+    if (oldContacts) infoGrid.removeChild(oldContacts);
+    if (oldRental) infoGrid.removeChild(oldRental);
+
     const contactsCard = document.createElement('div');
+    contactsCard.id = 'helper-contacts-card';
     contactsCard.className = 'info-card';
     contactsCard.style.background = 'linear-gradient(135deg, #fff3e0, #ffe0b2)';
     contactsCard.innerHTML = `
@@ -483,6 +527,7 @@ function redirectToFarmerDashboard() {
         </div>
     `;
     const rentalCard = document.createElement('div');
+    rentalCard.id = 'rental-equipment-card';
     rentalCard.className = 'info-card';
     rentalCard.style.background = 'linear-gradient(135deg, #e1f5fe, #b3e5fc)';
     rentalCard.innerHTML = `
@@ -503,9 +548,11 @@ function redirectToFarmerDashboard() {
 
 function redirectToHelperDashboard() {
     const infoGrid = document.querySelector('.helper-section .info-grid');
-    Array.from(infoGrid.children).forEach(card => {
-        if (card.innerHTML.includes('Helper Contacts') || card.innerHTML.includes('Rental Equipment')) infoGrid.removeChild(card);
-    });
+    // Remove by id to avoid duplicate blocks
+    const oldContacts = infoGrid.querySelector('#helper-contacts-card');
+    const oldRental = infoGrid.querySelector('#rental-equipment-card');
+    if (oldContacts) infoGrid.removeChild(oldContacts);
+    if (oldRental) infoGrid.removeChild(oldRental);
     const slides = document.querySelectorAll('.slide');
     slides[0].style.backgroundImage = "url('https://images.unsplash.com/photo-1581833971358-2c8b550f87b3?ixlib=rb-4.0.3&auto=format&fit=crop&w=2340&q=80')";
     slides[0].querySelector('.slide-title').textContent = 'Modern Farm Equipment';
@@ -580,7 +627,7 @@ function closeChatBox() {
     if (launcher) launcher.style.display = 'flex';
 }
 function openFeedback() { document.getElementById('feedbackModal').style.display = 'block'; }
- function closeFeedback() { document.getElementById('feedbackModal').style.display = 'none'; }
+function closeFeedback() { document.getElementById('feedbackModal').style.display = 'none'; }
 document.addEventListener('DOMContentLoaded', () => {
     const fbForm = document.getElementById('feedbackForm');
     if (fbForm) {
@@ -1115,13 +1162,18 @@ async function fetchWeatherData(location) {
             ${sourceNoteHtml2}
         `;
         weatherContainer.innerHTML = header;
-        tiles.forEach(t => {
+        tiles.forEach((t,i) => {
             const el = document.createElement('div');
-            el.className = 'metric-tile';
-            el.innerHTML = `<div style=\"font-size:1.6rem;\">${t.icon}</div><div class=\"metric-value\">${t.value}</div><div class=\"metric-label\">${t.label}</div>`;
+            const variant = i===0 ? 'variant-temp' : i===1 ? 'variant-humidity' : i===2 ? 'variant-wind' : 'variant-rain';
+            el.className = `metric-tile ${variant}`;
+            el.innerHTML = `<div class=\"metric-icon\" style=\"--d:${i}\">${t.icon}</div><div class=\"metric-value\">${t.value}</div><div class=\"metric-label\">${t.label}</div>`;
             grid.appendChild(el);
         });
         grid.classList.remove('hidden');
+        if (window.anime) {
+            anime({ targets: '#weatherGrid .metric-tile', translateY: [16, 0], opacity: [0, 1], scale: [0.96, 1], duration: 650, easing: 'cubicBezier(.2,.8,.2,1)', delay: anime.stagger(80) });
+            anime({ targets: '#weatherGrid .metric-icon', rotate: [ -12, 0 ], duration: 700, easing: 'spring(1, 70, 10, 0)', delay: anime.stagger(120) });
+        }
 
         // Also show simple heuristic alerts above tiles (in alertsCard)
         const alertsCard = document.getElementById('alertsCard');

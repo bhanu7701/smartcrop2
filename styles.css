@@ -250,6 +250,22 @@ body {
     background: linear-gradient(135deg, #e3f2fd, #bbdefb);
 }
 
+/* Weather panel styled like your mock */
+.weather-panel {
+    background: linear-gradient(180deg,#e0e0e0,#c7c7c7);
+    border-radius: 28px;
+    padding: 22px 22px 16px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.65), 0 18px 40px rgba(0,0,0,0.12);
+    max-width: 680px;
+    margin: 0 auto;
+}
+.weather-panel-title {
+    font-weight: 700;
+    color: #333;
+    margin-bottom: 12px;
+    text-align: left;
+}
+
 .crop-recommendation {
     background: linear-gradient(135deg, #f3e5f5, #e1bee7);
 }
@@ -278,10 +294,32 @@ body {
 
 .weather-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(120px, 1fr));
-    gap: 1rem;
-    margin-top: 1rem;
+    grid-template-columns: repeat(2, minmax(140px, 1fr));
+    gap: 22px 26px;
+    margin-top: 12px;
+    justify-items: center;
 }
+/* Place name under weather metrics */
+.weather-place {
+    margin-top: 10px;
+    text-align: center;
+    color: #2d5a2d;
+    font-weight: 600;
+}
+
+/* 2x2 layout on medium screens for balanced look */
+@media (max-width: 900px) {
+    .weather-grid { grid-template-columns: repeat(2, minmax(120px, 1fr)); }
+}
+
+/* Weather metric variants for colorful UI */
+.metric-tile.variant-temp { background: linear-gradient(135deg,#fff,#ffece0); border-color: rgba(255,134,64,0.35); }
+.metric-tile.variant-humidity { background: linear-gradient(135deg,#fff,#e8f3ff); border-color: rgba(66,133,244,0.35); }
+.metric-tile.variant-wind { background: linear-gradient(135deg,#fff,#eaf7ff); border-color: rgba(0,184,212,0.35); }
+.metric-tile.variant-rain { background: linear-gradient(135deg,#fff,#e9f7ef); border-color: rgba(76,175,80,0.35); }
+
+.metric-tile .metric-value { font-weight: 700; font-size: 1.1rem; margin-top: 4px; color: #1b5e20; }
+.metric-tile .metric-label { color: #445; opacity: 0.9; }
 
 .day-weather {
     background: rgba(255,255,255,0.3);
@@ -294,16 +332,109 @@ body {
 .metric-tile {
     background: #fff;
     border: 1px solid rgba(0,0,0,0.06);
-    border-radius: 12px;
-    padding: 12px;
+    border-radius: 18px;
+    padding: 16px 14px;
     text-align: center;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 220px;
+    height: 140px;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.08);
     animation: fade-in 400ms ease-in-out;
 }
+.metric-icon-circle {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.12);
+    margin-bottom: 10px;
+}
+.variant-temp .metric-icon-circle { background: linear-gradient(135deg,#ffd7c2,#ffba94); }
+.variant-humidity .metric-icon-circle { background: linear-gradient(135deg,#cfe5ff,#a8ccff); }
+.variant-wind .metric-icon-circle { background: linear-gradient(135deg,#d9f6ff,#a7e9f7); }
+.variant-rain .metric-icon-circle { background: linear-gradient(135deg,#d9f6e3,#b7efc0); }
+
+.metric-icon { font-size: 1.4rem; }
+.metric-tile .metric-value { font-weight: 700; font-size: 1.05rem; margin-top: 2px; color: #1b5e20; }
+.metric-tile .metric-label { color: #445; opacity: 0.9; font-size: 0.92rem; }
 .metric-tile .metric-label { color: #666; font-size: 0.9rem; margin-top: 4px; }
 .metric-tile .metric-value { font-weight: 600; font-size: 1.05rem; }
 
 @keyframes fade-in { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: translateY(0);} }
+
+/* Animated appearance for tiles with stagger via --d index */
+.metric-tile.anim {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+    animation: tile-pop 450ms cubic-bezier(.2,.8,.2,1) forwards;
+    animation-delay: calc(var(--d, 0) * 80ms);
+}
+/* Bigger, animated metric icon */
+.metric-icon {
+    font-size: 2rem;
+    display: inline-block;
+    transform-origin: center;
+    animation: icon-bob 1000ms ease-out both;
+    animation-delay: calc(var(--d, 0) * 120ms);
+}
+@keyframes icon-bob {
+    0%   { transform: translateY(-6px) scale(0.9); opacity: 0; }
+    40%  { transform: translateY(0) scale(1.05); opacity: 1; }
+    70%  { transform: translateY(-2px) scale(1.0); }
+    100% { transform: translateY(0) scale(1.0); }
+}
+@keyframes tile-pop {
+    0% { opacity: 0; transform: translateY(10px) scale(0.98); }
+    60% { opacity: 1; transform: translateY(0) scale(1.01); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Detected glow around weather card */
+.weather-detected {
+    box-shadow: 0 0 0 0 rgba(76,175,80,0.35);
+    animation: pulse-glow 1400ms ease-out 1;
+}
+@keyframes pulse-glow {
+    0% { box-shadow: 0 0 0 0 rgba(76,175,80,0.0); }
+    50% { box-shadow: 0 0 0 12px rgba(76,175,80,0.18); }
+    100% { box-shadow: 0 0 0 0 rgba(76,175,80,0.0); }
+}
+
+/* Alert chips */
+.alert-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: #ffebee;
+    color: #b71c1c;
+    border: 1px solid #ffcdd2;
+    margin: 6px 6px 0 0;
+    font-size: 0.95rem;
+    animation: fade-in 300ms ease-in-out;
+}
+
+/* Recommendation chips */
+.rec-chip {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: rgba(76, 175, 80, 0.08);
+    color: #1b5e20;
+    border: 1px solid rgba(76,175,80,0.25);
+    margin: 6px 6px 0 0;
+    font-size: 0.95rem;
+    animation: fade-in 300ms ease-in-out;
+}
 
 /* Launcher animation */
 @keyframes pop-in { 0% { opacity:0; transform: translateY(10px) scale(0.95);} 100% { opacity:1; transform: translateY(0) scale(1);} }

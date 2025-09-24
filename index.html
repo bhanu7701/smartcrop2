@@ -6,6 +6,7 @@
     <title>Sasyanex - Smart Farming Platform</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link rel="stylesheet" href="styles.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js" defer></script>
 </head>
 <body>
     <!-- Div 1 - Navigation Bar -->
@@ -83,7 +84,10 @@
             <div id="weatherTitle" class="card-title">Weather In Your Area</div>
             <div id="weatherData">
                 <p>Click "Detect Location" to get weather alerts for your area</p>
-                <div class="weather-grid hidden" id="weatherGrid"></div>
+                <div class="weather-panel">
+                    <div class="weather-panel-title">Weather Prediction</div>
+                    <div class="weather-grid hidden" id="weatherGrid"></div>
+                </div>
             </div>
         </div>
 
@@ -387,6 +391,8 @@
     <script src="script.js"></script>
     <!-- JS files ko end mein include karo -->
     <script src="js/main.js"></script>
+    <script src="js/weather-ui.js"></script>
+    <script src="js/weather-api.js"></script>
 <script src="js/weather.js"></script>
 <script src="js/crop.js"></script>
 <script src="js/chat.js"></script>
